@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>缅甸水牛大冲刺 - Myanmar Water Buffalo Dash</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      background: linear-gradient(180deg, #1e3a8a 0%, #0284c7 50%, #38bdf8 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow: hidden;
+      padding: 12px;
+    }
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 820px;
+      height: 480px;
+      background: #87ceeb;
+      border-radius: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .hud-left, .hud-right {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .badge {
+      background: rgba(255, 255, 255, 0.92);
+      color: #1e293b;
+      padding: 7px 14px;
+      border-radius: 22px;
+      font-weight: 700;
+      font-size: 15px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    .icon-btn {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 22px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .icon-btn:hover {
+      background: #ffffff;
+    }
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+    #bottom-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 5;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 13px;
+      font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    .modal-card {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 24px 28px;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+    .modal-card h1 {
+      font-size: 30px;
+      margin-bottom: 6px;
+      color: #fbbf24;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+    .subtitle {
+      font-size: 14px;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+    .rule-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .rule-box h3 {
+      color: #38bdf8;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .score-summary {
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 16px;
+      font-size: 15px;
+      color: #fef3c7;
+    }
+    #btn-start {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #fff;
+      border: none;
+      padding: 13px 38px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
+      transition: transform 0.15s ease;
+    }
+    #btn-start:active {
+      transform: scale(0.95);
+    }
+    .hidden {
+      display: none !important;
+    }
+    @media (max-width: 600px) {
+      body {
+        padding: 0;
+      }
+      #game-container {
+        border-radius: 0;
+        border: none;
+        height: 100vh;
+        max-height: 560px;
+      }
+      .rules-grid {
+        grid-template-columns: 1fr;
+      }
+      .modal-card {
+        padding: 18px 16px;
+      }
+      .modal-card h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div id="hud">
+      <div class="hud-left">
+        <div class="badge">🌾 得分: <span id="score">0</span></div>
+        <div class="badge">🏆 最高: <span id="best">0</span></div>
+      </div>
+      <div class="hud-right">
+        <button id="btn-rules" class="icon-btn">📖 规则与操作</button>
+      </div>
+    </div>
+
+    <div id="bottom-bar">
+      <span>操作：点击屏幕 / 按空格键 / ↑键 跳跃（支持二段跳）</span>
+      <span>🌾 金稻穗 +50分</span>
+    </div>
+
+    <div id="overlay">
+      <div class="modal-card">
+        <h1 id="overlay-title">🐃 缅甸水牛大冲刺</h1>
+        <p id="overlay-subtitle" class="subtitle">穿越金色稻田与佛塔远景，挑战最高冲刺纪录！</p>
+
+        <div id="score-box" class="score-summary hidden"></div>
+
+        <div class="rules-grid">
+          <div class="rule-box">
+            <h3>🎮 操作方式</h3>
+            • <b>手机/鼠标：</b>点击屏幕任意位置跳跃<br />
+            • <b>电脑键盘：</b>按 <b>空格键</b> 或 <b>↑ 方向键</b><br />
+            • <b>二段跳：</b>空中再次点击可二段高跳
+          </div>
+          <div class="rule-box">
+            <h3>📜 游戏规则</h3>
+            • <b>自动加分：</b>奔跑距离越远基础分越高<br />
+            • <b>收集奖励：</b>吃到金稻穗 🌾 额外 <b>+50分</b><br />
+            • <b>躲避危险：</b>撞到木桩、巨石或红鸟结束
+          </div>
+        </div>
+
+        <button id="btn-start">开始奔跑</button>
+      </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlay-title");
+    const overlaySubtitle = document.getElementById("overlay-subtitle");
+    const scoreBox = document.getElementById("score-box");
+    const btnStart = document.getElementById("btn-start");
+    const btnRules = document.getElementById("btn-rules");
+
+    const WIDTH = 820;
+    const HEIGHT = 480;
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+
+    const GROUND_Y = 390;
+    let bestScore = Number(localStorage.getItem("buffalo_best_v2") || 0);
+    bestEl.textContent = bestScore;
+
+    // 默认进入 START 首页，展示规则与操作，不自动开跑
+    let state = "START"; // START, PAUSED, PLAYING, GAMEOVER
+    let score = 0;
+    let speed = 6;
+    let frame = 0;
+    let obstacles = [];
+    let collectibles = [];
+    let particles = [];
+
+    let clouds = [
+      { x: 110, y: 72, s: 1 },
+      { x: 430, y: 54, s: 0.85 },
+      { x: 700, y: 88, s: 1.1 }
+    ];
+
+    let hills = [
+      { x: 0, w: 340, h: 115, color: "#68b684", hasPagoda: true },
+      { x: 280, w: 380, h: 145, color: "#56a374", hasPagoda: false },
+      { x: 600, w: 350, h: 105, color: "#68b684", hasPagoda: true }
+    ];
+
+    const buffalo = {
+      x: 115,
+      y: GROUND_Y,
+      w: 64,
+      h: 46,
+      vy: 0,
+      gravity: 0.72,
+      jumpPower: -13.6,
+      jumps: 0,
+      maxJumps: 2,
+      runCycle: 0,
+
+      reset() {
+        this.y = GROUND_Y;
+        this.vy = 0;
+        this.jumps = 0;
+      },
+
+      jump() {
+        if (this.jumps < this.maxJumps) {
+          this.vy = this.jumpPower;
+          this.jumps++;
+          createDust(this.x + 25, this.y, this.jumps === 2 ? "#fef08a" : "#ffffff");
+        }
+      },
+
+      update() {
+        this.vy += this.gravity;
+        this.y += this.vy;
+        if (this.y >= GROUND_Y) {
+          this.y = GROUND_Y;
+          this.vy = 0;
+          this.jumps = 0;
+        }
+        this.runCycle += 0.26;
+      },
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        const shadowScale = Math.max(0.3, 1 - (GROUND_Y - this.y) / 220);
+        ctx.fillStyle = "rgba(0,0,0,0.2)";
+        ctx.beginPath();
+        ctx.ellipse(32, GROUND_Y - this.y + 4, 30 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const tailSwing = Math.sin(this.runCycle) * 6;
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(4, -26);
+        ctx.quadraticCurveTo(-10, -22 + tailSwing, -8, -10 + tailSwing);
+        ctx.stroke();
+
+        const legOffset = this.y < GROUND_Y ? 6 : Math.sin(this.runCycle) * 8;
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(10 + legOffset, -14, 8, 14);
+        ctx.fillRect(42 - legOffset, -14, 8, 14);
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(16 - legOffset, -14, 8, 14);
+        ctx.fillRect(48 + legOffset, -14, 8, 14);
+
+        ctx.fillStyle = "#475569";
+        ctx.beginPath();
+        ctx.roundRect(4, -40, 56, 30, 14);
+        ctx.fill();
+
+        ctx.fillStyle = "#334155";
+        ctx.beginPath();
+        ctx.roundRect(44, -46, 26, 24, 10);
+        ctx.fill();
+
+        ctx.strokeStyle = "#f8fafc";
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(52, -44);
+        ctx.quadraticCurveTo(44, -62, 62, -58);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(60, -44);
+        ctx.quadraticCurveTo(66, -62, 76, -54);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(62, -37, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(63, -37, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.ellipse(68, -28, 5, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(69, -24, 3.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    };
+
+    function createDust(x, y, color) {
+      for (let i = 0; i < 6; i++) {
+        particles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.7) * 4,
+          vy: (Math.random() - 0.5) * 3,
+          r: 3 + Math.random() * 3,
+          alpha: 1,
+          color
+        });
+      }
+    }
+
+    function spawnEntity() {
+      const rand = Math.random();
+      if (rand < 0.45) {
+        obstacles.push({
+          type: "stump",
+          x: WIDTH + 30,
+          y: GROUND_Y,
+          w: 34,
+          h: 42
+        });
+      } else if (rand < 0.8) {
+        obstacles.push({
+          type: "rock",
+          x: WIDTH + 30,
+          y: GROUND_Y,
+          w: 46,
+          h: 34
+        });
+      } else {
+        obstacles.push({
+          type: "bird",
+          x: WIDTH + 30,
+          y: GROUND_Y - 64,
+          w: 38,
+          h: 26,
+          flap: 0
+        });
+      }
+
+      if (Math.random() < 0.78) {
+        const high = Math.random() < 0.5;
+        collectibles.push({
+          x: WIDTH + 45,
+          y: high ? GROUND_Y - 118 : GROUND_Y - 46,
+          r: 14,
+          collected: false
+        });
+      }
+    }
+
+    function drawPagoda(px, py) {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.moveTo(-18, 0);
+      ctx.lineTo(-12, -14);
+      ctx.lineTo(12, -14);
+      ctx.lineTo(18, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath();
+      ctx.moveTo(-10, -14);
+      ctx.lineTo(-4, -32);
+      ctx.lineTo(4, -32);
+      ctx.lineTo(10, -14);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -32);
+      ctx.lineTo(0, -42);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+      sky.addColorStop(0, "#38bdf8");
+      sky.addColorStop(1, "#e0f2fe");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, WIDTH, GROUND_Y);
+
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(710, 82, 36, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      clouds.forEach((c) => {
+        if (state === "PLAYING") c.x -= speed * 0.2;
+        if (c.x < -100) c.x = WIDTH + 80;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 20 * c.s, 0, Math.PI * 2);
+        ctx.arc(c.x + 18 * c.s, c.y - 6 * c.s, 24 * c.s, 0, Math.PI * 2);
+        ctx.arc(c.x + 38 * c.s, c.y, 18 * c.s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      hills.forEach((h) => {
+        if (state === "PLAYING") h.x -= speed * 0.35;
+        if (h.x + h.w < 0) h.x = WIDTH;
+        if (h.hasPagoda) {
+          drawPagoda(h.x + h.w / 2, GROUND_Y - h.h * 0.48);
+        }
+        ctx.fillStyle = h.color;
+        ctx.beginPath();
+        ctx.moveTo(h.x, GROUND_Y);
+        ctx.quadraticCurveTo(h.x + h.w / 2, GROUND_Y - h.h, h.x + h.w, GROUND_Y);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(0, GROUND_Y, WIDTH, 16);
+      ctx.fillStyle = "#15803d";
+      ctx.fillRect(0, GROUND_Y + 16, WIDTH, 10);
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(0, GROUND_Y + 26, WIDTH, HEIGHT - GROUND_Y - 26);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const wx = ((i * 150 - frame * speed) % (WIDTH + 100) + (WIDTH + 100)) % (WIDTH + 100) - 50;
+        ctx.beginPath();
+        ctx.moveTo(wx, GROUND_Y + 46 + (i % 2) * 18);
+        ctx.lineTo(wx + 45, GROUND_Y + 46 + (i % 2) * 18);
+        ctx.stroke();
+      }
+    }
+
+    function drawObstaclesAndItems() {
+      obstacles.forEach((o) => {
+        if (o.type === "stump") {
+          ctx.fillStyle = "#78350f";
+          ctx.beginPath();
+          ctx.roundRect(o.x, o.y - o.h, o.w, o.h, 6);
+          ctx.fill();
+          ctx.fillStyle = "#d97706";
+          ctx.beginPath();
+          ctx.ellipse(o.x + o.w / 2, o.y - o.h + 4, o.w / 2 - 2, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (o.type === "rock") {
+          ctx.fillStyle = "#64748b";
+          ctx.beginPath();
+          ctx.moveTo(o.x, o.y);
+          ctx.lineTo(o.x + 8, o.y - o.h);
+          ctx.lineTo(o.x + o.w - 10, o.y - o.h + 4);
+          ctx.lineTo(o.x + o.w, o.y);
+          ctx.closePath();
+          ctx.fill();
+        } else if (o.type === "bird") {
+          o.flap += 0.25;
+          const wingY = Math.sin(o.flap) * 8;
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.ellipse(o.x + 19, o.y - 12, 16, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#fca5a5";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(o.x + 18, o.y - 14);
+          ctx.lineTo(o.x + 26, o.y - 24 + wingY);
+          ctx.stroke();
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.moveTo(o.x + 4, o.y - 12);
+          ctx.lineTo(o.x - 4, o.y - 9);
+          ctx.lineTo(o.x + 4, o.y - 6);
+          ctx.fill();
+        }
+      });
+
+      collectibles.forEach((c) => {
+        if (c.collected) return;
+        const bob = Math.sin(frame * 0.1) * 4;
+        ctx.save();
+        ctx.translate(c.x, c.y + bob);
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(0, 0, c.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ca8a04";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#854d0e";
+        ctx.font = "bold 15px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🌾", 0, 1);
+        ctx.restore();
+      });
+
+      particles.forEach((p) => {
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    function checkCollisions() {
+      const bx = buffalo.x + 10;
+      const by = buffalo.y - buffalo.h + 8;
+      const bw = buffalo.w - 14;
+      const bh = buffalo.h - 10;
+
+      for (let o of obstacles) {
+        const ox = o.x + 4;
+        const oy = o.y - o.h + 4;
+        const ow = o.w - 8;
+        const oh = o.h - 6;
+
+        if (bx < ox + ow && bx + bw > ox && by < oy + oh && by + bh > oy) {
+          endGame();
+          return;
+        }
+      }
+
+      collectibles.forEach((c) => {
+        if (c.collected) return;
+        const dx = buffalo.x + buffalo.w / 2 - c.x;
+        const dy = buffalo.y - buffalo.h / 2 - c.y;
+        if (Math.hypot(dx, dy) < c.r + 24) {
+          c.collected = true;
+          score += 50;
+          scoreEl.textContent = score;
+          createDust(c.x, c.y, "#facc15");
+        }
+      });
+    }
+
+    function startNewGame() {
+      state = "PLAYING";
+      score = 0;
+      speed = 6.2;
+      frame = 0;
+      obstacles = [];
+      collectibles = [];
+      particles = [];
+      buffalo.reset();
+      scoreEl.textContent = "0";
+      scoreBox.classList.add("hidden");
+      overlay.classList.add("hidden");
+    }
+
+    function openRulesModal() {
+      if (state === "PLAYING") {
+        state = "PAUSED";
+        overlayTitle.textContent = "⏸ 游戏已暂停";
+        overlaySubtitle.textContent = "查看下方操作与得分规则，随时继续挑战！";
+        scoreBox.classList.add("hidden");
+        btnStart.textContent = "继续奔跑";
+        overlay.classList.remove("hidden");
+      } else if (state === "PAUSED") {
+        state = "PLAYING";
+        overlay.classList.add("hidden");
+      }
+    }
+
+    function endGame() {
+      state = "GAMEOVER";
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem("buffalo_best_v2", bestScore);
+        bestEl.textContent = bestScore;
+      }
+      overlayTitle.textContent = "💥 撞到障碍啦！";
+      overlaySubtitle.textContent = "差一点就刷新纪录了，调整节奏再试一次吧！";
+      scoreBox.innerHTML = `本次冲刺得分：<b>${score}</b> 分 &nbsp;|&nbsp; 历史最高：<b>${bestScore}</b> 分`;
+      scoreBox.classList.remove("hidden");
+      btnStart.textContent = "再来一局";
+      overlay.classList.remove("hidden");
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+      drawBackground();
+
+      if (state === "PLAYING") {
+        frame++;
+        if (frame % 8 === 0) {
+          score += 1;
+          scoreEl.textContent = score;
+        }
+        if (frame % 300 === 0 && speed < 13) {
+          speed += 0.45;
+        }
+        const spawnInterval = Math.max(58, Math.floor(105 - speed * 3.5));
+        if (frame % spawnInterval === 0) {
+          spawnEntity();
+        }
+
+        obstacles.forEach((o) => (o.x -= speed));
+        collectibles.forEach((c) => (c.x -= speed));
+        obstacles = obstacles.filter((o) => o.x + o.w > -40);
+        collectibles = collectibles.filter((c) => c.x + c.r > -40 && !c.collected);
+
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= 0.04;
+        });
+        particles = particles.filter((p) => p.alpha > 0);
+
+        buffalo.update();
+        checkCollisions();
+      } else if (state === "START") {
+        // 首页预览状态下水牛原地轻快踏步
+        buffalo.runCycle += 0.16;
+      }
+
+      drawObstaclesAndItems();
+      buffalo.draw();
+      requestAnimationFrame(loop);
+    }
+
+    function handleJump(e) {
+      if (e.type === "keydown" && e.code !== "Space" && e.code !== "ArrowUp") return;
+      if (e.type === "keydown") e.preventDefault();
+      if (state === "PLAYING") {
+        buffalo.jump();
+      }
+    }
+
+    btnStart.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (state === "PAUSED") {
+        state = "PLAYING";
+        overlay.classList.add("hidden");
+      } else {
+        startNewGame();
+      }
+    });
+
+    btnRules.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openRulesModal();
+    });
+
+    window.addEventListener("keydown", handleJump);
+    canvas.addEventListener("pointerdown", handleJump);
+
+    loop();
+  </script>
+</body>
+</html>
